@@ -319,7 +319,7 @@ endif
 # CPPFLAGS  += -g3 -ggdb
 
 CPPFLAGS += -DNO_EXCEPTIONS
-LDFLAGS += -lpthread
+#LDFLAGS += -lpthread (Android bionic)
 LDFLAGS += -v
 
 OBJDIR   = ../obj
