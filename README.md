@@ -9,8 +9,14 @@ YaneuraOu shogi engine bundled with the Kubitori Shogi app.
 
 ## 同梱形態
 
-- エンジンはアプリ本体とは別プロセスで動作し、USI プロトコル
+- Android 版ではエンジンはアプリ本体とは別プロセスで動作し、USI プロトコル
   (標準入出力) でアプリと通信します。
+- iOS 版（1.4.0〜）では別プロセスを起動できないため、エンジンを
+  arm64 向け静的ライブラリ `libyaneuraou.a` としてリンクし、専用スレッドで
+  USI ループを回します。入出力はアプリ側のブリッジ
+  （首取り将棋アプリ側 `ios/Runner/EngineBridge.mm`）がキューに差し替えます。
+  エンジンソース自体への変更は無く、`main.cpp` のみコンパイル時に
+  `-Dmain=yaneuraou_main` でリネームします。
 - Android 版では arm64 向けにビルドした実行ファイルを
   `libyaneuraou.so` (TARGET_CPU=ARMV8 汎用) と
   `libyaneuraou_dotprod.so` (TARGET_CPU=ARMV8_DOTPROD) として同梱しています。
@@ -20,8 +26,9 @@ YaneuraOu shogi engine bundled with the Kubitori Shogi app.
 
 - 元リポジトリ: https://github.com/yaneurao/YaneuraOu
 - ベースコミット: `ca1284bfb318e982cb8e13b53f72c40cf0920341` (master)
-- 本リポジトリは上記のフォークで、ブランチ `kubitori-shogi-1.3.0` が
-  首取り将棋 1.3.0 同梱バイナリの対応ソースです。
+- 本リポジトリは上記のフォークで、ブランチ `kubitori-shogi-1.4.0` が
+  首取り将棋 1.4.0 同梱バイナリの対応ソースです
+  （1.3.0 はブランチ `kubitori-shogi-1.3.0`）。
   元プロジェクトの README・ドキュメントは元リポジトリを参照してください。
 
 ## 変更点
@@ -51,6 +58,24 @@ tool/build-engine.sh ~/android-ndk-r27c ./dist/arm64-v8a
 - TARGET_CPU=ARMV8 と ARMV8_DOTPROD の 2 種をビルドし、
   LOAD セグメントが 16KB 境界に整列していることを確認します。
 - 上記 Makefile の変更はこのブランチに適用済みです。
+
+## iOS ビルド手順（1.4.0〜）
+
+macOS（Xcode 必須）で、首取り将棋アプリ側のスクリプトを使います。
+このブランチを clone して静的ライブラリをビルドします。
+
+```sh
+# アプリリポジトリ側で実行
+tool/build-engine-ios.sh
+# 既定では本リポジトリの kubitori-shogi-1.4.0 ブランチを clone し、
+# ios/Runner/Engine/libyaneuraou.a を出力します。
+# ENGINE_REPO / ENGINE_BRANCH 環境変数で取得元を変えられます。
+```
+
+- `TARGET_CPU=ARMV8`（汎用。DOTPROD は古い端末で SIGILL するため不使用）
+- iOS sysroot + `-target arm64-apple-ios13.0`
+- `YANEURAOU_EDITION=YANEURAOU_ENGINE_SFNN_ka2_4096_8_64_progress8`
+- `main.cpp` のみ `-Dmain=yaneuraou_main`、LTO なし、オブジェクトを `ar` で固める
 
 ## 評価関数: つようら王11mini (MIT)
 
